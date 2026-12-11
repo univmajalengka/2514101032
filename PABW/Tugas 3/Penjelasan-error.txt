@@ -1,0 +1,138 @@
+DOKUMENTASI DETEKSI DAN PERBAIKAN ERROR
+Nama Mahasiswa : Nindya Amalia Gunawan
+NPM            : 2514101032
+Mata Kuliah    : Pengembangan Aplikasi Berbasis Web
+Semester       : 3
+---------------------------------------------------------------------------------------------------
+1. ERROR SYNTAX (VARIABLE DEFINITION)
+File           : proses-pendaftaran-2.php
+Baris (Est)    : 102
+Kode Awal      :
+sekolah = $_POST['sekolah_asal'];
+Pesan Error    :
+Parse error: syntax error, unexpected token "="
+Jenis Error    : Syntax Error
+Penyebab       : Variabel sekolah didefinisikan tanpa menggunakan tanda dollar ($) di depannya. Dalam PHP, setiap variabel wajib diawali dengan tanda dollar.
+Perbaikan      : Menambahkan tanda dollar ($) sebelum nama variabel.
+Kode Baru      :
+$sekolah = $_POST['sekolah_asal'];
+----------------------------------------------------------------------------------------------------
+2. ERROR RUNTIME (UNDEFINED ARRAY KEY)
+File           : proses-pendaftaran-2.php
+Baris (Est)    : 96
+Kode Awal      :
+$jk = $_POST['jenis_kelamin'];
+Pesan Error    :
+Warning: Undefined array key "jenis_kelamin"
+Jenis Error    : Runtime Warning
+Penyebab       : Program langsung mengambil data jenis kelamin dari formulir tanpa memastikan bahwa pengguna sudah memilih salah satu pilihan radio button. Jika tidak ada pilihan yang dikirim, indeks tersebut tidak tersedia di dalam array $_POST.
+Perbaikan      : Menggunakan operator null coalescing (??) untuk memberikan nilai default apabila data belum tersedia, kemudian melakukan validasi input.
+Kode Baru      :
+$jk = $_POST['jenis_kelamin'] ?? '';
+---------------------------------------------------------------------------------------------------
+3. ERROR SYNTAX (HTML DOCTYPE)
+File           : Form-daftar.php
+Baris (Est)    : 22
+Kode Awal      :
+<DOCTYPE >
+Pesan Error    : Browser dapat menampilkan halaman dalam Quirks Mode sehingga tampilan tidak mengikuti standar HTML modern.
+Jenis Error    : HTML Markup Error
+Penyebab       : Penulisan deklarasi DOCTYPE tidak lengkap dan tidak sesuai dengan standar HTML5.
+Perbaikan      : Mengubah deklarasi menjadi DOCTYPE HTML5 yang benar.
+Kode Baru      :
+<!DOCTYPE html>
+--------------------------------------------------------------------------------------------------
+4. ERROR RUNTIME (DATABASE CONNECTION)
+File           : koneksi.php
+Baris (Est)    : 133-137
+Kode Awal      :
+$server = "localhost";
+$user = "root";
+$password = "12345";
+$nama_database = "pendaftaran_siswa";
+$db = mysqli_connect($server, $user, $password, $nama_database);
+Pesan Error    :
+Warning: mysqli_connect(): (HY000/1045):
+Access denied for user 'root'@'localhost'
+Jenis Error    : Runtime Error
+Penyebab       : Password database yang digunakan adalah "12345". Jika password tersebut tidak sesuai dengan konfigurasi MySQL pada komputer, koneksi database akan gagal. Pada instalasi XAMPP standar, password root biasanya kosong.
+Perbaikan      : Menyesuaikan username dan password dengan konfigurasi MySQL yang digunakan.
+Kode Baru      :
+$server = "localhost";
+$user = "root";
+$password = "";
+$nama_database = "pendaftaran_siswa";
+
+$db = mysqli_connect($server, $user, $password, $nama_database);
+
+Catatan: Password kosong hanya digunakan jika memang sesuai dengan konfigurasi MySQL lokal.
+--------------------------------------------------------------------------------------------------
+5. SECURITY VULNERABILITY (SQL INJECTION)
+File           : proses-pendaftaran-2.php
+Baris (Est)    : 104-106
+Kode Awal      :
+$sql = "INSERT INTO calon_siswa
+(nama, alamat, jenis_kelamin, agama, sekolah_asal)
+VALUE ('$nama', '$alamat', '$jk', '$agama', '$sekolah')";
+
+$query = mysqli_query($db, $sql);
+
+Pesan Error    : Tidak selalu menampilkan pesan error. Namun, penggunaan input secara langsung dalam query SQL dapat menimbulkan celah keamanan SQL Injection.
+Jenis Error    : Security Vulnerability / Poor Coding Practice
+Penyebab       : Data yang dimasukkan pengguna langsung digabungkan ke dalam perintah SQL tanpa mekanisme pengamanan. Hal ini memungkinkan input tertentu mengubah struktur perintah SQL.
+Perbaikan      : Menggunakan Prepared Statement dengan parameter binding agar data pengguna diproses sebagai nilai, bukan sebagai bagian dari perintah SQL.
+Kode Baru      :
+
+$sql = "INSERT INTO calon_siswa
+(nama, alamat, jenis_kelamin, agama, sekolah_asal)
+VALUES (?, ?, ?, ?, ?)";
+
+$stmt = mysqli_prepare($db, $sql);
+
+mysqli_stmt_bind_param(
+    $stmt,
+    "sssss",
+    $nama,
+    $alamat,
+    $jk,
+    $agama,
+    $sekolah
+);
+
+$query = mysqli_stmt_execute($stmt);
+-------------------------------------------------------------------------------------------------
+6. ERROR LOGIC (REDIRECT URL)
+File           : proses-pendaftaran-2.php
+Baris (Est)    : 111 dan 114
+Kode Awal      :
+
+header('Location: index.php?status=sukses');
+
+header('Location: index.php?status=gagal');
+Pesan Error    :
+404 Not Found
+Jenis Error    : Logic Error / Incorrect Redirect Destination
+Penyebab       : Program mengarahkan pengguna ke halaman index.php, sedangkan file halaman formulir yang tersedia pada tugas adalah Form-daftar.php. Jika file index.php tidak tersedia, browser akan menampilkan halaman 404 Not Found.
+Perbaikan      : Mengubah alamat tujuan pengalihan agar sesuai dengan nama file formulir yang digunakan.
+Kode Baru      :
+header('Location: Form-daftar.php?status=sukses');
+
+header('Location: Form-daftar.php?status=gagal');
+------------------------------------------------------------------------------------------------
+7. ERROR DATABASE (UNKNOWN DATABASE)
+File           : koneksi.php dan calon_siswa.sql
+Baris (Est)    : 135-137 pada koneksi.php
+Kode Awal      :
+$nama_database = "pendaftaran_siswa";
+
+$db = mysqli_connect($server, $user, $password, $nama_database);
+
+Pesan Error    :
+Unknown database 'pendaftaran_siswa'
+Jenis Error    : Database Error
+Penyebab       : Database pendaftaran_siswa belum dibuat di MySQL, sehingga PHP tidak dapat menemukan database yang akan digunakan untuk menyimpan data calon siswa.
+Perbaikan      : Membuat database terlebih dahulu sebelum menjalankan proses koneksi dan penyimpanan data.
+Kode Baru      :
+CREATE DATABASE IF NOT EXISTS pendaftaran_siswa;
+
+USE pendaftaran_siswa;
